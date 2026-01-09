@@ -5,17 +5,20 @@
  * Version: 1.0
  * Author: Heavenly
  */
+
 // Exit if accessed directly
 if (!defined('ABSPATH')) {
   exit;
 }
+
 // Shortcode to display the skin routine form and results
 add_shortcode('skin_routine', function () {
-  // Initialize output 
+  // Initialize output variable
   $output = '';
 
   // Handle form submission
   if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['skin_type'])) {
+
     // Sanitize inputs
     $skin_type = sanitize_text_field($_POST['skin_type']);
     $concern   = sanitize_text_field($_POST['concern']);
@@ -24,7 +27,7 @@ add_shortcode('skin_routine', function () {
     $output .= '<div class="skin-routine-result">';
     $output .= '<h3>Your recommended routine</h3>';
 
-    // Simple logic (easy to explain in report)
+    // Recommendation logic
     if ($skin_type === 'dry') {
       $output .= '<p><strong>Skin type:</strong> Dry</p>';
       $output .= '<p>Use a gentle cleanser, a hydrating serum and a rich moisturizer.</p>';
@@ -39,21 +42,40 @@ add_shortcode('skin_routine', function () {
       $output .= '<p>Maintain balance with a simple daily routine.</p>';
     }
 
-    // Show concern as information only (UX choice)
+    // Show concern if provided
     if ($concern) {
       $output .= '<p><strong>Main concern:</strong> ' . esc_html($concern) . '</p>';
     }
 
-    // Build URL: ONLY skin type controls filtering
-    $url = add_query_arg(
-      [
-        'cat' => 'recommended-' . $skin_type
-      ],
-      home_url('/products')
-    );
+    /**
+     * Find the page that uses the Products template, regardless of page slug (products, shop-all, etc.)
+     */
+    $products_page_id = null;
 
-    // Link to products
-    $output .= '<p><a class="btn" href="' . esc_url($url) . '">View recommended products</a></p>';
+    $pages = get_pages([
+      'meta_key'   => '_wp_page_template',
+      'meta_value' => 'page-products.php'
+    ]);
+
+    // If found, get the first page ID
+    if (!empty($pages)) {
+      $products_page_id = $pages[0]->ID;
+    }
+
+    // Link to products page with skin type as query parameter
+    if ($products_page_id) {
+      $url = add_query_arg(
+        [
+          'cat' => 'recommended-' . $skin_type
+        ],
+        get_permalink($products_page_id)
+      );
+
+      // Output the link
+      $output .= '<p><a class="btn" href="' . esc_url($url) . '">View recommended products</a></p>';
+    } else {
+      $output .= '<p>Products page not found.</p>';
+    }
 
     $output .= '</div>';
   }
